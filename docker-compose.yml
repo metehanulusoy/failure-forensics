@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    image: failure-forensics:dev
+    environment:
+      FORENSICS_OPENAI_API_KEY: ${FORENSICS_OPENAI_API_KEY:?set in .env}
+      FORENSICS_DB_PATH: /data/forensics.sqlite3
+      FORENSICS_TRACES_DIR: /data/traces
+      FORENSICS_API_PORT: "8090"
+    ports:
+      - "8090:8090"
+    volumes:
+      - forensics-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health').read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  explorer:
+    build: .
+    image: failure-forensics:dev
+    profiles: ["ui"]
+    command: ["python", "-m", "streamlit", "run", "src/forensics/explorer.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    environment:
+      FORENSICS_DB_PATH: /data/forensics.sqlite3
+      FORENSICS_TRACES_DIR: /data/traces
+    ports:
+      - "8501:8501"
+    volumes:
+      - forensics-data:/data
+    depends_on: [api]
+
+volumes:
+  forensics-data:
